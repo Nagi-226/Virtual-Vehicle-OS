@@ -59,3 +59,8 @@ docs/*
 !docs/smoke/
 !docs/**/*.log
 !docs/**/*.jsonl
+
+# AI 工具与生成缓存（本地状态，不入库）
+.qoder-credits/
+.workbuddy/
+generated-images/
