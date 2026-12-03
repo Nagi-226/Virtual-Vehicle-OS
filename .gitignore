@@ -53,6 +53,7 @@ desktop.ini
 #   ❌ 一次性（评估报告 / 实施规格 / backlog / 测量日志）→ 默认不入库
 docs/*
 !docs/platform_integration_v08.md
+!docs/verify-protocol.md
 !docs/toolchain-notes.md
 !docs/version-history.md
 !docs/readme-restructure-plan.md
