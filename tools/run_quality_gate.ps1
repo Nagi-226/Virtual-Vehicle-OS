@@ -9,6 +9,7 @@ param(
     [double]$MaxP99LatencyMs = 200.0,
     [double]$MinSoakSamples = 50.0,
     [switch]$RunCtest = $true,
+    [switch]$RegistrationOnly = $false,
     [switch]$EnableSTM32F429Check = $false,
     [string]$STM32BuildDir = "build-stm32f429"
 )
@@ -343,7 +344,7 @@ if ($RunCtest) {
 #    Running a hand-picked subset was the root cause of the false green light.
 # ---------------------------------------------------------------------------
 $ctestExit = 0
-if ($RunCtest) {
+if ($RunCtest -and -not $RegistrationOnly) {
     $prev = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     $ctestOutput = (& ctest --test-dir $BuildDir --output-on-failure 2>&1 | Out-String)
