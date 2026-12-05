@@ -1,5 +1,6 @@
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -463,7 +464,22 @@ bool TestIdempotencyIsolationBetweenBridgeInstances() {
                       "bridge2 first publish should pass (isolation)");
 }
 
+struct ScopedTempSnapshot {
+    std::filesystem::path path;
+    ~ScopedTempSnapshot() {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+    }
+};
+
+std::filesystem::path MakeTempSnapshotPath() {
+    const auto nonce = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+    return std::filesystem::temp_directory_path() /
+        ("vvos_diag_trim_test_" + std::to_string(nonce) + ".jsonl");
+}
+
 bool TestDiagnosticsSnapshotTrim() {
+    const ScopedTempSnapshot temp{MakeTempSnapshotPath()};
     auto tx = std::make_unique<FaultInjectTransport>(FaultInjectTransport::SendFault::kNone);
     auto rx = std::make_unique<FaultInjectTransport>(FaultInjectTransport::SendFault::kNone);
 
@@ -473,10 +489,8 @@ bool TestDiagnosticsSnapshotTrim() {
     config.config_canary_percent = 0U;
     config.config_canary_topic_prefix = "snap.";
     config.config_canary_channel = static_cast<std::int32_t>(vr::interconnect::ChannelType::kEvent);
-    config.diagnostics_snapshot_path = "build/diag_trim_test.jsonl";
+    config.diagnostics_snapshot_path = temp.path.string();
     config.diagnostics_snapshot_limit = 3U;
-
-    std::remove(config.diagnostics_snapshot_path.c_str());
 
     if (!ExpectTrue(bridge.Start(config) == vr::core::ErrorCode::kOk, "bridge start failed")) {
         return false;

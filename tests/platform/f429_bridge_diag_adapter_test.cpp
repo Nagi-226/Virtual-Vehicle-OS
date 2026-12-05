@@ -1,4 +1,5 @@
-#include <cstdio>
+#include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -16,9 +17,23 @@ bool ExpectTrue(const bool cond, const std::string& msg) {
     return true;
 }
 
+struct ScopedTempSnapshot {
+    std::filesystem::path path;
+    ~ScopedTempSnapshot() {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+    }
+};
+
+std::filesystem::path MakeTempSnapshotPath() {
+    const auto nonce = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+    return std::filesystem::temp_directory_path() /
+        ("vvos_f429_diag_adapter_test_" + std::to_string(nonce) + ".jsonl");
+}
+
 bool TestF429BridgeDiagEventFields() {
-    const std::string path = "build/f429_diag_adapter_test.jsonl";
-    std::remove(path.c_str());
+    const ScopedTempSnapshot temp{MakeTempSnapshotPath()};
+    const std::string path = temp.path.string();
 
     vr::interconnect::DiagnosticsManager diagnostics;
     vr::platform::F429SramDiagEvent event;
