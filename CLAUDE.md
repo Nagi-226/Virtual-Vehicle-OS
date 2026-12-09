@@ -13,11 +13,14 @@ cmake --build build-linux -j
 cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZER=ON
 cmake --build build-linux -j
 
-# STM32F429 bare-metal firmware
-cmake -S . -B build-stm32f429 -G Ninja \
-  -DENABLE_STM32F429_TARGET=ON \
-  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/stm32f429.cmake
-cmake --build build-stm32f429 --target stm32f429_min_fw
+# STM32F429 bare-metal firmware —— ⚠️ 该目标已显式下架，下面命令现在会 FATAL_ERROR
+# 原因见 CMakeLists.txt:131：缺 f429_bridge_diag_adapter.cpp 与 diagnostics_manager.cpp，
+# 且 C++ 运行库配置未定型（当前链接选项只有 -nostartfiles）。
+# 恢复条件：补齐上述 TU，并在装有 arm-none-eabi-gcc 的环境完成一次真实链接。
+# cmake -S . -B build-stm32f429 -G Ninja \
+#   -DENABLE_STM32F429_TARGET=ON \
+#   -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/stm32f429.cmake
+# cmake --build build-stm32f429 --target stm32f429_min_fw
 ```
 
 ## Test Commands
@@ -42,20 +45,20 @@ ctest --test-dir build-linux -L "core" --output-on-failure
 # Full quality gate
 powershell -ExecutionPolicy Bypass -File tools/run_quality_gate.ps1
 
-# With STM32F429 artifact check
+# With STM32F429 artifact check —— ⚠️ 该目标已下架（见上方说明），此开关当前无有效产物可检
 powershell -ExecutionPolicy Bypass -File tools/run_quality_gate.ps1 -EnableSTM32F429Check
 
-# Release gate (v0.9)
+# Release gate (v1.0)
 powershell -ExecutionPolicy Bypass -File tools/release_gate_v09.ps1
 ```
 
 ## Architecture Overview
 
-The project is a **vehicle-to-robot bidirectional messaging middleware** in C++17. Core namespace: `vr::interconnect`.
+The project is a **MCU ↔ PC messaging middleware** in C++17 (11-field wire contract, codec, transport failover). Core namespace: `vr::interconnect`.
 
 ### Central Hub: `InterconnectBridge`
 
-All message flow passes through `InterconnectBridge` (src/interconnect/interconnect_bridge.hpp). It owns four v0.9 managers that were extracted from the original monolith:
+All message flow passes through `InterconnectBridge` (src/interconnect/interconnect_bridge.hpp). It owns four managers that were extracted from the original monolith:
 
 | Manager | File | Responsibility |
 |---------|------|----------------|
@@ -68,7 +71,7 @@ The bridge is constructed with two `ITransport` unique_ptrs (vehicle→robot and
 
 ### Transport Abstraction
 
-`ITransport` (src/interconnect/transport.hpp) is a pure virtual interface with 7 methods: `Name`, `Caps`, `Create`, `SendWithTimeout`, `ReceiveWithTimeout`, `DiscardOldest`, `Close`, `Unlink`. Two concrete implementations exist:
+`ITransport` (src/interconnect/transport.hpp) is a pure virtual interface with 8 methods: `Name`, `Caps`, `Create`, `SendWithTimeout`, `ReceiveWithTimeout`, `DiscardOldest`, `Close`, `Unlink`. Two concrete implementations exist:
 
 - `PosixMqTransport` — wraps `PosixMessageQueue` (src/ipc/), uses Linux `mqueue.h`; non-portable
 - `TcpTransport` — ~630 lines with `#ifdef _WIN32` / `#else` split; POSIX path uses Berkeley sockets
@@ -107,9 +110,9 @@ The STM32F429 target (platform/stm32f429/) is a **standalone bare-metal firmware
 
 `vr::core::ErrorCode` is a single enum with domain-encoded values: upper 16 bits = ErrorDomain, lower 16 bits = detail code. Helper: `MakeErrorCode(domain, detail)`. See src/core/error_code.hpp.
 
-### Current Version: v0.9 M1
+### Current Version: v1.0.0
 
-The project is on v0.9 (v1.0 pre-release), M1 stage. Key active work:
+The project is on v1.0.0 (`project(... VERSION 1.0.0)` in CMakeLists.txt). Key active work:
 - R01: InterconnectBridge decoupling (managers extracted, still converging historical internal methods)
 - R02: Protocol wire hardening (PBV2/CBV2 + length frame validation, real protobuf/cbor library integration pending)
 

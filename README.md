@@ -75,16 +75,17 @@ if (vr::interconnect::MessageCodec::Decode(text, &env) == vr::core::ErrorCode::k
 |---|---|---|
 | 编译 | **成功**，55 个构建目标全过 | `cmake --build build` |
 | 编译告警 | **0** | `-Werror` 下"0 error"即 0 warning（`ENABLE_STRICT_WARNINGS` 默认 ON：`-Wall -Wextra -Wpedantic -Werror`） |
-| 测试 | **注册 23（其中 3 项仅 UNIX）/ 本平台执行 20 / 通过 18** | `ctest --test-dir <build-dir> --output-on-failure` |
+| 测试 | **注册 23（其中 3 项仅 UNIX）/ 本平台执行 20 / 通过 19** | `ctest --test-dir <build-dir> --output-on-failure` |
 | 可嵌入性 | **`add_subdirectory` 可用** | 父工程消费头文件已验证，证据见 `docs/smoke/` |
 | 零第三方依赖 | 是（仅系统库 `ws2_32` / `pthread` / `rt`） | — |
 
-### 两个失败测试：都是**测试自身缺陷**，不是产品缺陷
+### 唯一的失败测试：是**测试自身缺陷**，不是产品缺陷
 
 | 测试 | 失败断言 | 归因 | 记录 |
 |---|---|---|---|
 | `interconnect_fault_injection_test` | `handler error should be counted` | fake transport **从不回投**，入站断言**不可达** | `docs/backlog.md` BL-03 / BL-04 |
-| `f429_bridge_diag_adapter_test` | `snapshot file should be created` | 测试**依赖 cwd 下的 `build/` 目录** | `docs/backlog.md` BL-05 |
+
+> `f429_bridge_diag_adapter_test` 已于 `4c260a3` 修复（快照路径改为系统临时目录 + RAII 清理，不再依赖 cwd 下的 `build/`），BL-05 关闭。
 
 > 这两条是"测试写错/写不稳"，**产品路径本身没有被证明有问题**；但反过来也要说清：**它们本应覆盖的那两条路径，当前没有测试保护**。
 
