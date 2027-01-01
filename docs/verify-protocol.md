@@ -9,7 +9,7 @@
 - `ENABLE_STM32F429_TARGET` 默认 `OFF`；本协议不启用 STM32F429 门禁。
 - 测试注册宏：`vvos_register_test`。清单由 CMake 在配置时生成到 `<build-dir>/vvos_declared_tests.txt`。
 - `CMakeLists.txt` 共注册 23 项，其中 3 项位于 `if(NOT WIN32)`，所以 Windows 为 20 项，UNIX 为 23 项。
-- 当前 Windows 已知失败为 `interconnect_fault_injection_test` 和 `f429_bridge_diag_adapter_test`；它们是 backlog 中的待决策项，不得擅自修改、隐藏或宣称为通过。
+- 当前 Windows 已知失败为 `interconnect_fault_injection_test`；它是 backlog 中的待决策项，不得擅自修改、隐藏或宣称为通过。`f429_bridge_diag_adapter_test` 已于 `4c260a3` 修复，BL-05 关闭。
 - `文件解析目录/` 是用户个人资料，不属于验证输入，不得修改。
 
 ## 2. 统一构建命令
@@ -58,10 +58,10 @@ ctest --test-dir <build-dir> -N
 Windows 当前基线的原文为：
 
 ```text
-90% tests passed, 2 tests failed out of 20
+95% tests passed, 1 tests failed out of 20
 ```
 
-对应口径：注册 23（其中 3 项仅 UNIX）/ 本平台执行 20 / 通过 18。两条失败名称必须与基线一致；若不一致，停止验收并报告，不自行解释。
+对应口径：注册 23（其中 3 项仅 UNIX）/ 本平台执行 20 / 通过 19。失败名称必须与基线一致；若不一致，停止验收并报告，不自行解释。
 
 ## 4. 自动化注册与可执行性门禁
 
@@ -128,7 +128,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_quality_gate.ps1 `
   -BuildDir <build-dir> -SourceRoot .
 ```
 
-它要求所有测试通过；当前两条已知失败会使其返回失败。不得用 `-RegistrationOnly` 的结果替代完整质量门结论。
+它要求所有测试通过；当前一条已知失败会使其返回失败。不得用 `-RegistrationOnly` 的结果替代完整质量门结论。
 
 ## 6. 通过判据
 
@@ -142,7 +142,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_quality_gate.ps1 `
 | 静态检查 | `git diff --check` 通过，改动范围符合任务边界 |
 | 双跑 | 同一输入连续两次的退出码、注册数、执行数、通过数和失败名称一致 |
 
-当前 Windows 完整 ctest 的“符合基线”是 20 执行、18 通过、上述 2 条已知失败；这不等于全量绿灯，也不等于可以发布。
+当前 Windows 完整 ctest 的“符合基线”是 20 执行、19 通过、上述 1 条已知失败；这不等于全量绿灯，也不等于可以发布。
 
 ## 7. 统一报告格式
 
